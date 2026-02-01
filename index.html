@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixiJS Spritesheet Animation - BIG!</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: #1a1a2e;
+        }
+
+        #pixiCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 24px;
+            z-index: 1000;
+        }
+
+        #fps {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            color: #00ff00;
+            font-family: monospace;
+            font-size: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 1000;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">Loading...</div>
+    <div id="fps">FPS: --</div>
+    <canvas id="pixiCanvas"></canvas>
+
+    <!-- PixiJS CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.3.2/pixi.min.js"></script>
+
+    <script>
+        window.addEventListener('load', initPixi);
+
+        function initPixi() {
+            const app = new PIXI.Application({
+                view: document.getElementById('pixiCanvas'),
+                width: window.innerWidth,
+                height: window.innerHeight,
+                backgroundColor: 0x1a1a2e,
+                resolution: window.devicePixelRatio || 1,
+                autoDensity: true,
+                antialias: false,
+                powerPreference: 'high-performance'
+            });
+
+            // FPS Counter
+            let lastTime = performance.now();
+            let frames = 0;
+            const fpsElement = document.getElementById('fps');
+
+            function updateFPS() {
+                frames++;
+                const currentTime = performance.now();
+                if (currentTime >= lastTime + 1000) {
+                    fpsElement.textContent = `FPS: ${frames}`;
+                    frames = 0;
+                    lastTime = currentTime;
+                }
+                requestAnimationFrame(updateFPS);
+            }
+            updateFPS();
+
+            // Sprite coordinates
+            const spriteData = {
+                title: { x: 0, y: 0, width: 2100, height: 425 },
+                baseClouds: { x: 2100, y: 0, width: 1525, height: 425 },
+                foregroundRoad: { x: 4052, y: 0, width: 1028, height: 425 },
+                peachCloud1: { x: 4052, y: 425, width: 104, height: 450 },
+                rotatingWindMill: { x: 0, y: 425, width: 470, height: 450 },
+                rotatingWaterMill1: { x: 831, y: 425, width: 699, height: 450 },
+                rotatingWaterMill2: { x: 1530, y: 425, width: 570, height: 450 },
+                stars: { x: 2100, y: 425, width: 1952, height: 970 },
+                staticWaterMill: { x: 0, y: 875, width: 831, height: 949 },
+                staticWindMill: { x: 831, y: 875, width: 699, height: 949 },
+                bgFuture1: { x: 1530, y: 875, width: 570, height: 515 },
+                bgFuture2: { x: 4052, y: 875, width: 1028, height: 520 },
+                geometricCircle: { x: 2100, y: 1395, width: 1952, height: 1394 },
+                peachCloud2: { x: 4052, y: 1395, width: 104, height: 429 },
+                train: { x: 4052, y: 1853, width: 1028, height: 71 },
+                bridge: { x: 4052, y: 1924, width: 1028, height: 126 },
+                titleCloud1: { x: 0, y: 2050, width: 470, height: 739 },
+                titleCloud2: { x: 831, y: 2050, width: 1269, height: 739 },
+                babbageMachine: { x: 831, y: 2050, width: 1269, height: 739 },
+                purpleCloud1: { x: 4052, y: 2050, width: 1028, height: 740 },
+                hourglassLeft: { x: 0, y: 2790, width: 470, height: 1366 },
+                hourglassRight: { x: 470, y: 2790, width: 361, height: 1366 },
+                hourglassBase: { x: 2100, y: 2790, width: 1525, height: 710 },
+                purpleCloud2: { x: 4052, y: 2790, width: 1028, height: 710 },
+                hourglassTop: { x: 2100, y: 3501, width: 1525, height: 655 },
+                purpleCloud3: { x: 4052, y: 3500, width: 104, height: 656 }
+            };
+
+            PIXI.Assets.load('FullSpriteSheet.svg').then((texture) => {
+                console.log('✅ Texture loaded:', texture.width, 'x', texture.height);
+                setupScene(texture);
+                document.getElementById('loading').classList.add('hidden');
+            }).catch((error) => {
+                console.error('❌ Loading error:', error);
+                document.getElementById('loading').textContent = 'Error loading spritesheet!';
+            });
+
+            function createSprite(texture, data, name) {
+                if (data.x + data.width > texture.width || data.y + data.height > texture.height) {
+                    console.warn(`⚠️ ${name} exceeds bounds - clamping`);
+                    data.width = Math.min(data.width, texture.width - data.x);
+                    data.height = Math.min(data.height, texture.height - data.y);
+                }
+
+                const rect = new PIXI.Rectangle(data.x, data.y, data.width, data.height);
+                const croppedTexture = new PIXI.Texture(texture, rect);
+                return new PIXI.Sprite(croppedTexture);
+            }
+
+            function setupScene(baseTexture) {
+                // 🔥 MASSIVE SCALE - Everything is HUGE now!
+                const scale = 1.5; // Make everything 1.5x bigger!
+
+                // Create all sprites and throw them on screen!
+                const sprites = [];
+
+                // === BACKGROUND ===
+                const stars = createSprite(baseTexture, spriteData.stars, 'stars');
+                stars.scale.set(scale * 0.8);
+                stars.position.set(100, 50);
+                stars.alpha = 0.8;
+                app.stage.addChild(stars);
+                sprites.push({ sprite: stars, type: 'twinkle' });
+
+                const geometricCircle = createSprite(baseTexture, spriteData.geometricCircle, 'geometricCircle');
+                geometricCircle.scale.set(scale * 0.6);
+                geometricCircle.position.set(app.screen.width - 1000, app.screen.height - 800);
+                geometricCircle.alpha = 0.5;
+                app.stage.addChild(geometricCircle);
+
+                // === TITLE ===
+                const title = createSprite(baseTexture, spriteData.title, 'title');
+                title.scale.set(scale * 0.7);
+                title.position.set(app.screen.width / 2 - 700, 20);
+                app.stage.addChild(title);
+
+                // === CLOUDS - BIG AND EVERYWHERE ===
+                const baseClouds = createSprite(baseTexture, spriteData.baseClouds, 'baseClouds');
+                baseClouds.scale.set(scale);
+                baseClouds.position.set(200, 150);
+                app.stage.addChild(baseClouds);
+                sprites.push({ sprite: baseClouds, type: 'float', speed: 0.02, baseY: 150 });
+
+                const titleCloud1 = createSprite(baseTexture, spriteData.titleCloud1, 'titleCloud1');
+                titleCloud1.scale.set(scale * 1.2);
+                titleCloud1.position.set(50, 100);
+                app.stage.addChild(titleCloud1);
+                sprites.push({ sprite: titleCloud1, type: 'float', speed: 0.025, baseY: 100 });
+
+                const titleCloud2 = createSprite(baseTexture, spriteData.titleCloud2, 'titleCloud2');
+                titleCloud2.scale.set(scale);
+                titleCloud2.position.set(app.screen.width - 1400, 200);
+                app.stage.addChild(titleCloud2);
+                sprites.push({ sprite: titleCloud2, type: 'float', speed: 0.018, baseY: 200, offset: 2 });
+
+                const purpleCloud1 = createSprite(baseTexture, spriteData.purpleCloud1, 'purpleCloud1');
+                purpleCloud1.scale.set(scale * 1.1);
+                purpleCloud1.position.set(300, 400);
+                app.stage.addChild(purpleCloud1);
+                sprites.push({ sprite: purpleCloud1, type: 'float', speed: 0.015, baseY: 400 });
+
+                const purpleCloud2 = createSprite(baseTexture, spriteData.purpleCloud2, 'purpleCloud2');
+                purpleCloud2.scale.set(scale * 1.2);
+                purpleCloud2.position.set(app.screen.width - 1200, 500);
+                app.stage.addChild(purpleCloud2);
+                sprites.push({ sprite: purpleCloud2, type: 'float', speed: 0.022, baseY: 500, offset: 3 });
+
+                const purpleCloud3 = createSprite(baseTexture, spriteData.purpleCloud3, 'purpleCloud3');
+                purpleCloud3.scale.set(scale * 2);
+                purpleCloud3.position.set(100, 200);
+                app.stage.addChild(purpleCloud3);
+                sprites.push({ sprite: purpleCloud3, type: 'float', speed: 0.012, baseY: 200, offset: 1 });
+
+                const peachCloud1 = createSprite(baseTexture, spriteData.peachCloud1, 'peachCloud1');
+                peachCloud1.scale.set(scale * 1.5);
+                peachCloud1.position.set(app.screen.width - 200, 250);
+                app.stage.addChild(peachCloud1);
+                sprites.push({ sprite: peachCloud1, type: 'float', speed: 0.02, baseY: 250, offset: 4 });
+
+                const peachCloud2 = createSprite(baseTexture, spriteData.peachCloud2, 'peachCloud2');
+                peachCloud2.scale.set(scale * 1.5);
+                peachCloud2.position.set(app.screen.width - 300, 600);
+                app.stage.addChild(peachCloud2);
+                sprites.push({ sprite: peachCloud2, type: 'float', speed: 0.018, baseY: 600, offset: 2 });
+
+                // === BUILDINGS ===
+                const bgFuture1 = createSprite(baseTexture, spriteData.bgFuture1, 'bgFuture1');
+                bgFuture1.scale.set(scale * 1.3);
+                bgFuture1.position.set(400, app.screen.height - 700);
+                app.stage.addChild(bgFuture1);
+
+                const bgFuture2 = createSprite(baseTexture, spriteData.bgFuture2, 'bgFuture2');
+                bgFuture2.scale.set(scale * 1.2);
+                bgFuture2.position.set(app.screen.width - 1300, app.screen.height - 750);
+                app.stage.addChild(bgFuture2);
+
+                // === BABBAGE MACHINE - CENTER & BIG ===
+                const babbageMachine = createSprite(baseTexture, spriteData.babbageMachine, 'babbageMachine');
+                babbageMachine.scale.set(scale * 1.5);
+                babbageMachine.position.set(app.screen.width / 2 - 900, app.screen.height / 2 - 500);
+                app.stage.addChild(babbageMachine);
+
+                // === ROTATING WINDMILLS - HUGE! ===
+                const rotatingWindMill = createSprite(baseTexture, spriteData.rotatingWindMill, 'rotatingWindMill');
+                rotatingWindMill.scale.set(scale * 1.8);
+                rotatingWindMill.anchor.set(0.5);
+                rotatingWindMill.position.set(app.screen.width - 400, app.screen.height - 500);
+                app.stage.addChild(rotatingWindMill);
+                sprites.push({ sprite: rotatingWindMill, type: 'rotate', speed: 0.02 });
+
+                const rotatingWaterMill1 = createSprite(baseTexture, spriteData.rotatingWaterMill1, 'rotatingWaterMill1');
+                rotatingWaterMill1.scale.set(scale * 1.6);
+                rotatingWaterMill1.anchor.set(0.5);
+                rotatingWaterMill1.position.set(500, app.screen.height - 600);
+                app.stage.addChild(rotatingWaterMill1);
+                sprites.push({ sprite: rotatingWaterMill1, type: 'rotate', speed: 0.015 });
+
+                const rotatingWaterMill2 = createSprite(baseTexture, spriteData.rotatingWaterMill2, 'rotatingWaterMill2');
+                rotatingWaterMill2.scale.set(scale * 1.5);
+                rotatingWaterMill2.anchor.set(0.5);
+                rotatingWaterMill2.position.set(app.screen.width / 2, app.screen.height - 400);
+                app.stage.addChild(rotatingWaterMill2);
+                sprites.push({ sprite: rotatingWaterMill2, type: 'rotate', speed: -0.012 });
+
+                // === STATIC STRUCTURES - MASSIVE ===
+                const staticWaterMill = createSprite(baseTexture, spriteData.staticWaterMill, 'staticWaterMill');
+                staticWaterMill.scale.set(scale * 1.5);
+                staticWaterMill.position.set(100, app.screen.height - 1400);
+                app.stage.addChild(staticWaterMill);
+
+                const staticWindMill = createSprite(baseTexture, spriteData.staticWindMill, 'staticWindMill');
+                staticWindMill.scale.set(scale * 1.5);
+                staticWindMill.position.set(app.screen.width - 1100, app.screen.height - 1400);
+                app.stage.addChild(staticWindMill);
+
+                const bridge = createSprite(baseTexture, spriteData.bridge, 'bridge');
+                bridge.scale.set(scale * 2);
+                bridge.position.set(app.screen.width / 2 - 800, app.screen.height - 500);
+                app.stage.addChild(bridge);
+
+                // === HOURGLASS - BIG ===
+                const hourglassBase = createSprite(baseTexture, spriteData.hourglassBase, 'hourglassBase');
+                hourglassBase.scale.set(scale);
+                hourglassBase.position.set(app.screen.width / 2 - 1100, app.screen.height - 1000);
+                app.stage.addChild(hourglassBase);
+
+                const hourglassTop = createSprite(baseTexture, spriteData.hourglassTop, 'hourglassTop');
+                hourglassTop.scale.set(scale);
+                hourglassTop.position.set(app.screen.width / 2 - 1100, 0);
+                app.stage.addChild(hourglassTop);
+
+                const hourglassLeft = createSprite(baseTexture, spriteData.hourglassLeft, 'hourglassLeft');
+                hourglassLeft.scale.set(scale);
+                hourglassLeft.position.set(app.screen.width / 2 - 1200, app.screen.height - 2000);
+                app.stage.addChild(hourglassLeft);
+
+                const hourglassRight = createSprite(baseTexture, spriteData.hourglassRight, 'hourglassRight');
+                hourglassRight.scale.set(scale);
+                hourglassRight.position.set(app.screen.width / 2 + 400, app.screen.height - 2000);
+                app.stage.addChild(hourglassRight);
+
+                // === TRAIN - HUGE & FAST ===
+                const train = createSprite(baseTexture, spriteData.train, 'train');
+                train.scale.set(scale * 3);
+                train.position.set(-2000, app.screen.height - 600);
+                app.stage.addChild(train);
+                sprites.push({ sprite: train, type: 'train' });
+
+                // === FOREGROUND ROAD ===
+                const foregroundRoad = createSprite(baseTexture, spriteData.foregroundRoad, 'foregroundRoad');
+                foregroundRoad.scale.set(scale * 1.5);
+                foregroundRoad.position.set(app.screen.width / 2 - 800, app.screen.height - 650);
+                app.stage.addChild(foregroundRoad);
+
+                // === ANIMATION LOOP - SUPER SMOOTH ===
+                let elapsed = 0;
+                app.ticker.add((delta) => {
+                    elapsed += delta.deltaTime;
+
+                    sprites.forEach(item => {
+                        switch(item.type) {
+                            case 'rotate':
+                                item.sprite.rotation += item.speed * delta.deltaTime;
+                                break;
+                            
+                            case 'float':
+                                const offset = item.offset || 0;
+                                item.sprite.y = item.baseY + Math.sin(elapsed * item.speed + offset) * 30;
+                                break;
+                            
+                            case 'twinkle':
+                                item.sprite.alpha = 0.6 + Math.sin(elapsed * 0.05) * 0.2;
+                                break;
+                            
+                            case 'train':
+                                item.sprite.x += 5 * delta.deltaTime;
+                                if (item.sprite.x > app.screen.width + 500) {
+                                    item.sprite.x = -2000;
+                                }
+                                break;
+                        }
+                    });
+                });
+
+                console.log('🚀 Scene ready! Total sprites:', app.stage.children.length);
+
+                // Resize handler
+                window.addEventListener('resize', () => {
+                    app.renderer.resize(window.innerWidth, window.innerHeight);
+                });
+            }
+        }
+    </script>
+</body>
+</html>
